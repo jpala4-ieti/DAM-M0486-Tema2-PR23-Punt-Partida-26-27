@@ -4,52 +4,63 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-@Entity
-@Table(name = "prestecs")
+// TODO: @Entity
 public class Prestec implements Serializable {
 
-    /*
+    private static final long serialVersionUID = 1L;
+
+    // TODO: @Id
+    private Long prestecId;
+
+    // TODO: @ManyToOne
+    private Exemplar exemplar;
+
+    // TODO: @ManyToOne
+    private Persona persona;
+
+    private LocalDate dataPrestec;
+    private LocalDate dataRetornPrevista;
+    private LocalDate dataRetornReal; // Nullable
+    
+    private boolean actiu;
+
+    public Prestec() {
+    }
+
+    public Prestec(Exemplar exemplar, Persona persona, LocalDate dataPrestec, LocalDate dataRetornPrevista) {
+        this.exemplar = exemplar;
+        this.persona = persona;
+        this.dataPrestec = dataPrestec;
+        this.dataRetornPrevista = dataRetornPrevista;
+        this.actiu = true; // Per defecte neix actiu
+    }
+
+    // Getters i Setters
+    public Long getPrestecId() { return prestecId; }
+    public void setPrestecId(Long prestecId) { this.prestecId = prestecId; }
+
+    public Exemplar getExemplar() { return exemplar; }
+    public void setExemplar(Exemplar exemplar) { this.exemplar = exemplar; }
+
+    public Persona getPersona() { return persona; }
+    public void setPersona(Persona persona) { this.persona = persona; }
+
+    public LocalDate getDataPrestec() { return dataPrestec; }
+    public void setDataPrestec(LocalDate dataPrestec) { this.dataPrestec = dataPrestec; }
+
+    public LocalDate getDataRetornPrevista() { return dataRetornPrevista; }
+    public void setDataRetornPrevista(LocalDate dataRetornPrevista) { this.dataRetornPrevista = dataRetornPrevista; }
+
+    public LocalDate getDataRetornReal() { return dataRetornReal; }
+    public void setDataRetornReal(LocalDate dataRetornReal) { this.dataRetornReal = dataRetornReal; }
+
+    public boolean isActiu() { return actiu; }
+    public void setActiu(boolean actiu) { this.actiu = actiu; }
+
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(String.format("Prestec[id=%d", prestecId));
-        
-        if (exemplar != null) {
-            sb.append(String.format(", exemplar='%s'", exemplar.getCodiBarres()));
-        }
-        
-        if (persona != null) {
-            sb.append(String.format(", persona='%s'", persona.getNom()));
-        }
-        
-        sb.append(String.format(", dataPrestec='%s'", dataPrestec));
-        sb.append(String.format(", dataRetornPrevista='%s'", dataRetornPrevista));
-        
-        if (dataRetornReal != null) {
-            sb.append(String.format(", dataRetornReal='%s'", dataRetornReal));
-        }
-        
-        sb.append(String.format(", actiu=%s", actiu));
-        
-        if (estaRetardat()) {
-            sb.append(String.format(", diesRetard=%d", getDiesRetard()));
-        }
-        
-        sb.append("]");
-        return sb.toString();
+        String nomPersona = (persona != null) ? persona.getNom() : "Desc.";
+        String codiExemplar = (exemplar != null) ? exemplar.getCodiBarres() : "Desc.";
+        return "Prestec{id=" + prestecId + ", exemplar=" + codiExemplar + ", persona=" + nomPersona + ", data=" + dataPrestec + ", actiu=" + actiu + "}";
     }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Prestec prestec = (Prestec) o;
-        return prestecId == prestec.prestecId;
-    }
-
-    @Override
-    public int hashCode() {
-        return Long.hashCode(prestecId);
-    }
-    */
 }

@@ -1,72 +1,103 @@
 package com.project.sqliteutils;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
-import java.util.ArrayList;
-
-/*
- * Aquest exemple mostra les 
- * dades de SQLite quan hibernate
- * ja ha generat les taules
- */
+import java.sql.Statement;
+import java.util.List;
 
 public class MainSQLite {
 
-    public static void main(String[] args) throws SQLException {
-        String basePath = System.getProperty("user.dir") + "/data/";
-        String filePath = basePath + "database.db";
-        ResultSet rs = null;
-    
-        // Connectar (crea la BBDD si no existeix)
-        Connection conn = UtilsSQLite.connect(filePath);
-    
-        // Llistar les taules
-        ArrayList<String> taules = UtilsSQLite.listTables(conn);
-        System.out.println("Taules: " + taules);
-    
-        for (String nomTaula : taules) {
-            // Fer una única consulta per taula
-            rs = UtilsSQLite.querySelect(conn, "SELECT * FROM " + nomTaula + ";");
-            ResultSetMetaData rsmd = rs.getMetaData();
-    
-            // Mostrar les columnes de la taula
-            System.out.println("Columnes de la taula " + nomTaula + ":");
-            for (int cntCol = 1; cntCol <= rsmd.getColumnCount(); cntCol++) {
-                String label = rsmd.getColumnLabel(cntCol);
-                String name = rsmd.getColumnName(cntCol);
-                int type = rsmd.getColumnType(cntCol);
-                System.out.println("    " + label + ", " + name + ", " + type);
-            }
-    
-            // Mostrar la informació de la taula
-            System.out.println("Continguts de la taula " + nomTaula + ":");
-            while (rs.next()) {
-                StringBuilder txt = new StringBuilder();
-                for (int cntCol = 1; cntCol <= rsmd.getColumnCount(); cntCol++) {
-                    if (cntCol == 1) {
-                        txt.append("    ");
-                    } else {
-                        txt.append(", ");
-                    }
-                    
-                    String name = rsmd.getColumnName(cntCol);
-                    switch (rsmd.getColumnType(cntCol)) {
-                        case java.sql.Types.INTEGER -> txt.append(rs.getInt(name));
-                        case java.sql.Types.VARCHAR -> txt.append(rs.getString(name));
-                        case java.sql.Types.REAL -> txt.append(rs.getFloat(name));
-                        case java.sql.Types.BIGINT -> txt.append(rs.getLong(name));
-                        case java.sql.Types.BOOLEAN -> txt.append(rs.getBoolean(name));
-                        default -> txt.append("???");
-                    }
-                }
-                System.out.println(txt);
-            }
-            System.out.println(); // Línia en blanc entre taules
+    public static void main(String[] args) {
+        // Ús de Path per a una millor compatibilitat de rutes (Windows/Linux/Mac)
+        Path dbPath = Paths.get(System.getProperty("user.dir"), "data", "database-pr23.db");
+
+        // Verificació prèvia
+        if (!Files.exists(dbPath)) {
+            System.err.println("❌ Error: No s'ha trobat el fitxer de base de dades a: " + dbPath);
+            // Opcional: Podríem deixar que el driver la creï buida, però en aquest cas volem llegir dades.
         }
-    
-        // Desconnectar
-        UtilsSQLite.disconnect(conn);
+
+        System.out.println("📂 Intentant connectar a: " + dbPath);
+
+        // Bloc try-with-resources: Tanca la connexió automàticament al final
+        try (Connection conn = UtilsSQLite.connect(dbPath.toString())) {
+
+            // 1. Obtenir llista de taules
+            List<String> taules = UtilsSQLite.listTables(conn);
+            System.out.println("📋 Taules trobades: " + taules);
+
+            // 2. Iterar i mostrar contingut
+            for (String nomTaula : taules) {
+                // Filtrem taules internes de SQLite si calgués (sqlite_sequence, etc.)
+                if (!nomTaula.startsWith("sqlite_")) {
+                    printTableContent(conn, nomTaula);
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("❌ Error de SQL crític: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Mètode auxiliar per consultar i imprimir el contingut d'una taula.
+     * Encapsula la creació del Statement i ResultSet per assegurar-ne el tancament.
+     */
+    private static void printTableContent(Connection conn, String tableName) {
+        String sql = "SELECT * FROM " + tableName;
+        System.out.println("\n------------------------------------------------");
+        System.out.println("🔍 CONTINGUT DE LA TAULA: " + tableName);
+        System.out.println("------------------------------------------------");
+
+        // Try-with-resources niat per tancar Statement i ResultSet
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            ResultSetMetaData rsmd = rs.getMetaData();
+            int numColumns = rsmd.getColumnCount();
+
+            // 1. Imprimir Capçaleres i Tipus
+            System.out.println("--> COLUMNES:");
+            for (int i = 1; i <= numColumns; i++) {
+                System.out.printf("    %-20s | %s (%s)%n", 
+                    rsmd.getColumnName(i), 
+                    rsmd.getColumnTypeName(i), 
+                    rsmd.getColumnClassName(i)); // Més informatiu que el codi numèric
+            }
+
+            // 2. Imprimir Dades
+            System.out.println("\n--> DADES:");
+            int rowCount = 0;
+            while (rs.next()) {
+                StringBuilder rowText = new StringBuilder("    Row " + (++rowCount) + ": ");
+                
+                for (int i = 1; i <= numColumns; i++) {
+                    if (i > 1) rowText.append(", ");
+                    
+                    String colName = rsmd.getColumnName(i);
+                    Object value = rs.getObject(i); // getObject gestiona automàticament els tipus
+                    
+                    // Gestionar valors NULL per evitar imprimir "null" lleig o errors
+                    String valStr = (value != null) ? value.toString() : "[NULL]";
+                    
+                    rowText.append(colName).append("=").append(valStr);
+                }
+                System.out.println(rowText);
+            }
+
+            if (rowCount == 0) {
+                System.out.println("    (La taula està buida)");
+            }
+
+        } catch (SQLException e) {
+            System.err.println("⚠️ Error llegint la taula " + tableName + ": " + e.getMessage());
+        }
     }
 }
