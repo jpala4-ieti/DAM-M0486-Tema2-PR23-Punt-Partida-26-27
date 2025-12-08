@@ -401,7 +401,12 @@ public class Manager {
      */
     public static <T> Collection<T> listCollection(Class<T> clazz) {
         try (Session session = factory.openSession()) {
-            return session.createQuery("FROM " + clazz.getSimpleName(), clazz).list();
+            List<T> results = session.createQuery("FROM " + clazz.getSimpleName(), clazz).list();
+            // Force initialization of lazy proxies before closing session
+            for (T entity : results) {
+                org.hibernate.Hibernate.initialize(entity);
+            }
+            return results;
         }
     }
 
