@@ -4,18 +4,16 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-// TODO: @Entity
+// TODO 1: @Entity
 public class Prestec implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    // TODO: @Id
+    // TODO 2: @Id
     private Long prestecId;
 
-    // TODO: @ManyToOne
+    // TODO 3: Relacions @ManyToOne (cap a Exemplar i Persona)
     private Exemplar exemplar;
-
-    // TODO: @ManyToOne
     private Persona persona;
 
     private LocalDate dataPrestec;
@@ -24,36 +22,28 @@ public class Prestec implements Serializable {
     
     private boolean actiu;
 
-    public Prestec() {
-    }
+    public Prestec() {}
 
     public Prestec(Exemplar exemplar, Persona persona, LocalDate dataPrestec, LocalDate dataRetornPrevista) {
         this.exemplar = exemplar;
         this.persona = persona;
         this.dataPrestec = dataPrestec;
         this.dataRetornPrevista = dataRetornPrevista;
-        this.actiu = true; // Per defecte neix actiu
+        this.actiu = true; // Per defecte, en crear-se està actiu
     }
 
-    // Getters i Setters
     public Long getPrestecId() { return prestecId; }
     public void setPrestecId(Long prestecId) { this.prestecId = prestecId; }
-
     public Exemplar getExemplar() { return exemplar; }
     public void setExemplar(Exemplar exemplar) { this.exemplar = exemplar; }
-
     public Persona getPersona() { return persona; }
     public void setPersona(Persona persona) { this.persona = persona; }
-
     public LocalDate getDataPrestec() { return dataPrestec; }
     public void setDataPrestec(LocalDate dataPrestec) { this.dataPrestec = dataPrestec; }
-
     public LocalDate getDataRetornPrevista() { return dataRetornPrevista; }
     public void setDataRetornPrevista(LocalDate dataRetornPrevista) { this.dataRetornPrevista = dataRetornPrevista; }
-
     public LocalDate getDataRetornReal() { return dataRetornReal; }
     public void setDataRetornReal(LocalDate dataRetornReal) { this.dataRetornReal = dataRetornReal; }
-
     public boolean isActiu() { return actiu; }
     public void setActiu(boolean actiu) { this.actiu = actiu; }
 

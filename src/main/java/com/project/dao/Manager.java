@@ -7,7 +7,6 @@ import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.service.ServiceRegistry;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -20,31 +19,16 @@ public class Manager {
 
     private static SessionFactory factory;
 
-    // =================================================================================
-    // 1. CONFIGURACIÓ DE HIBERNATE
-    // =================================================================================
-
-public static void createSessionFactory() {
+    public static void createSessionFactory() {
+        // (Codi de configuració estàndard que ja tenies, no cal tocar-lo)
         try {
             Configuration configuration = new Configuration();
-
-            // En lloc de configuration.configure(), carreguem les propietats manualment
             Properties properties = new Properties();
-            
-            // Busquem el fitxer al classpath (dins de src/main/resources)
             try (InputStream input = Manager.class.getClassLoader().getResourceAsStream("hibernate.properties")) {
-                if (input == null) {
-                    throw new IOException("No s'ha trobat el fitxer 'hibernate.properties' al directori resources.");
-                }
+                if (input == null) throw new IOException("No s'ha trobat hibernate.properties");
                 properties.load(input);
                 configuration.addProperties(properties);
-                System.out.println("Fitxer hibernate.properties carregat correctament.");
-            } catch (IOException e) {
-                System.err.println("Error carregant hibernate.properties: " + e.getMessage());
-                throw new RuntimeException(e);
             }
-
-            // Registre de les classes
             configuration.addAnnotatedClass(Biblioteca.class);
             configuration.addAnnotatedClass(Llibre.class);
             configuration.addAnnotatedClass(Autor.class);
@@ -54,7 +38,6 @@ public static void createSessionFactory() {
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties()).build();
-
             factory = configuration.buildSessionFactory(serviceRegistry);
         } catch (Throwable ex) {
             System.err.println("Error inicialitzant Hibernate: " + ex);
@@ -63,13 +46,11 @@ public static void createSessionFactory() {
     }
 
     public static void close() {
-        if (factory != null) {
-            factory.close();
-        }
+        if (factory != null) factory.close();
     }
 
     // =================================================================================
-    // 2. MÈTODES CRUD (A IMPLEMENTAR PER L'ALUMNE)
+    // MÈTODES A IMPLEMENTAR PER L'ALUMNE
     // =================================================================================
 
     public static Autor addAutor(String nom) {
@@ -78,7 +59,7 @@ public static void createSessionFactory() {
         Autor autor = null;
         try {
             tx = session.beginTransaction();
-            // TODO: Crear l'objecte Autor, assignar nom i guardar-lo (session.persist)
+            // TODO: Crear l'objecte Autor i persistir-lo
             
             tx.commit();
         } catch (Exception e) {
@@ -87,7 +68,7 @@ public static void createSessionFactory() {
         } finally {
             session.close();
         }
-        return autor; // Retornar l'objecte creat
+        return autor;
     }
 
     public static Llibre addLlibre(String isbn, String titol, String editorial, int anyPublicacio) {
@@ -96,7 +77,7 @@ public static void createSessionFactory() {
         Llibre llibre = null;
         try {
             tx = session.beginTransaction();
-            // TODO: Crear l'objecte Llibre i guardar-lo
+            // TODO: Crear l'objecte Llibre i persistir-lo
             
             tx.commit();
         } catch (Exception e) {
@@ -113,10 +94,14 @@ public static void createSessionFactory() {
         Transaction tx = null;
         try {
             tx = session.beginTransaction();
-            // TODO: 
-            // 1. Recuperar l'autor per ID (session.get)
-            // 2. Assignar la llista de llibres (compte amb la relació bidireccional si n'hi ha)
-            // 3. Actualitzar (session.merge o commit automàtic en estar managed)
+            // TODO IMPORTANT: Relació Many-to-Many
+            // 1. Recuperar l'autor per ID.
+            // 2. Si l'autor existeix, actualitzar el nom.
+            // 3. PISTA CRÍTICA: En JPA, per actualitzar una relació M:N, s'ha de modificar
+            //    el costat "Propietari" (Owner) de la relació.
+            //    Mira a les entitats qui té el @JoinTable. És Llibre.
+            //    Per tant, hauràs de recórrer la llista de llibres, recuperar-los de la sessió
+            //    i afegir l'autor a la seva col·lecció 'autors'.
             
             tx.commit();
         } catch (Exception e) {
@@ -133,7 +118,7 @@ public static void createSessionFactory() {
         Biblioteca biblio = null;
         try {
             tx = session.beginTransaction();
-            // TODO: Crear i guardar la biblioteca
+            // TODO: Crear i persistir Biblioteca
             
             tx.commit();
         } catch (Exception e) {
@@ -151,7 +136,7 @@ public static void createSessionFactory() {
         Exemplar exemplar = null;
         try {
             tx = session.beginTransaction();
-            // TODO: Crear l'exemplar, assignar llibre i biblioteca, i posar disponible=true
+            // TODO: Crear exemplar (disponible=true), assignar relacions i persistir
             
             tx.commit();
         } catch (Exception e) {
@@ -169,7 +154,7 @@ public static void createSessionFactory() {
         Persona persona = null;
         try {
             tx = session.beginTransaction();
-            // TODO: Crear i guardar la persona
+            // TODO: Crear i persistir Persona
             
             tx.commit();
         } catch (Exception e) {
@@ -187,11 +172,14 @@ public static void createSessionFactory() {
         Prestec prestec = null;
         try {
             tx = session.beginTransaction();
-            // TODO:
-            // 1. Comprovar si l'exemplar està disponible (re-attach si cal)
-            // 2. Si ho està, crear Préstec, assignar dates i posar actiu = true
-            // 3. Marcar l'exemplar com disponible = false
-            // 4. Guardar
+            // TODO: Lògica de Préstec
+            // 1. Recuperar l'exemplar de la base de dades (per tenir l'estat actualitzat).
+            // 2. Comprovar si està disponible.
+            // 3. SI ho està: 
+            //    - Crear el Préstec (actiu=true).
+            //    - Marcar l'exemplar com disponible=false.
+            //    - Guardar tots els canvis (session.persist / session.merge).
+            // 4. SI NO ho està: Informar per consola.
             
             tx.commit();
         } catch (Exception e) {
@@ -208,10 +196,12 @@ public static void createSessionFactory() {
         Transaction tx = null;
         try {
             tx = session.beginTransaction();
-            // TODO:
-            // 1. Recuperar el préstec
-            // 2. Assignar data real, posar actiu = false
-            // 3. Recuperar l'exemplar i posar disponible = true
+            // TODO: Lògica de Retorn
+            // 1. Recuperar el préstec per ID.
+            // 2. Comprovar que existeix i està actiu.
+            // 3. Actualitzar dades: dataRetornReal = dataReal, actiu = false.
+            // 4. Recuperar l'exemplar associat i posar disponible = true.
+            // 5. Guardar canvis.
             
             tx.commit();
         } catch (Exception e) {
@@ -222,70 +212,47 @@ public static void createSessionFactory() {
         }
     }
 
-    // =================================================================================
-    // 3. CONSULTES ESPECÍFIQUES (HQL/JPQL)
-    // =================================================================================
+    // --- Consultes ---
 
     public static List<Llibre> findLlibresAmbAutors() {
         try (Session session = factory.openSession()) {
-            // TODO: Query HQL "FROM Llibre l JOIN FETCH l.autors" (per evitar Lazy Init)
+            // TODO: Query HQL amb JOIN FETCH.
+            // PISTA: Si un llibre té 2 autors, el JOIN retornarà 2 files. 
+            // Necessites utilitzar la paraula clau 'DISTINCT' al HQL per evitar objectes Llibre duplicats.
             return null;
         }
     }
 
     public static List<Object[]> findLlibresEnPrestec() {
         try (Session session = factory.openSession()) {
-            // TODO: Query HQL que retorni títol llibre i nom persona dels préstecs actius
+            // TODO: Query HQL que retorni [Títol Llibre, Nom Persona] només dels préstecs ACTIUS.
             return null;
         }
     }
 
     public static List<Object[]> findLlibresAmbBiblioteques() {
         try (Session session = factory.openSession()) {
-            // TODO: Query HQL que retorni títol llibre i nom biblioteca
+            // TODO: Query HQL que retorni [Títol Llibre, Nom Biblioteca] des de l'entitat Exemplar.
             return null;
         }
     }
 
-    // =================================================================================
-    // 4. HELPER METHODS (JA IMPLEMENTATS PER FACILITAR EL MAIN)
-    // =================================================================================
-
-    /**
-     * Mètode genèric per llistar tots els objectes d'una classe.
-     * Necessari per les comprovacions del Main.
-     */
+    // --- Helpers (No cal modificar) ---
     public static <T> Collection<T> listCollection(Class<T> clazz) {
         try (Session session = factory.openSession()) {
             return session.createQuery("FROM " + clazz.getSimpleName(), clazz).list();
-        } catch (Exception e) {
-            System.err.println("Error llistant " + clazz.getSimpleName() + ": " + e.getMessage());
-            return null;
         }
     }
 
-    /**
-     * Mètode per formatar una col·lecció a String.
-     * Utilitza el toString() de l'entitat.
-     */
     public static String collectionToString(Class<?> clazz, Collection<?> collection) {
-        if (collection == null || collection.isEmpty()) {
-            return "   [Cap " + clazz.getSimpleName() + " trobat]";
-        }
+        if (collection == null || collection.isEmpty()) return "   [Cap " + clazz.getSimpleName() + " trobat]";
         StringBuilder sb = new StringBuilder();
-        for (Object obj : collection) {
-            sb.append("   - ").append(obj.toString()).append("\n");
-        }
+        for (Object obj : collection) sb.append("   - ").append(obj.toString()).append("\n");
         return sb.toString();
     }
 
-    /**
-     * Mètode per formatar resultats de consultes complexes (Arrays d'objectes)
-     */
     public static String formatMultipleResult(List<Object[]> results) {
-        if (results == null || results.isEmpty()) {
-            return "   [Sense resultats]";
-        }
+        if (results == null || results.isEmpty()) return "   [Sense resultats]";
         StringBuilder sb = new StringBuilder();
         for (Object[] row : results) {
             sb.append("   - ");
