@@ -4,22 +4,41 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-// TODO 1: @Entity
+/**
+ * PRESTEC: entitat d'ASSOCIACIÓ entre Persona i Exemplar. Registra cada préstec.
+ *
+ * És la "taula pont" de la relació N:M Persona <-> Exemplar convertida en entitat, perquè
+ * la relació té dades pròpies (dates, actiu) i la parella (persona, exemplar) es pot repetir.
+ * Té clau pròpia i dues relacions @ManyToOne: Prestec és el costat PROPIETARI de totes dues.
+ * Equivalent a Enrollment a l'exemple ManyToMany.
+ */
+// TODO 1: @Entity i @Table (tria el nom de la taula, per exemple "prestecs")
 public class Prestec implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    // TODO 2: @Id
+    // TODO 2: @Id i @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long prestecId;
 
-    // TODO 3: Relacions @ManyToOne (cap a Exemplar i Persona)
+    // TODO 3: Relació @ManyToOne amb Exemplar.
+    // - fetch = FetchType.LAZY: @ManyToOne és EAGER si no s'indica res.
+    // - @JoinColumn(name = "exemplar_id", nullable = false): obligatòria.
     private Exemplar exemplar;
+
+    // TODO 4: Relació @ManyToOne amb Persona.
+    // - fetch = FetchType.LAZY
+    // - @JoinColumn(name = "persona_id", nullable = false): obligatòria.
     private Persona persona;
 
+    // java.time.LocalDate: Hibernate el mapeja directament (no cal @Temporal).
+    // TODO 5: @Column amb nullable = false a dataPrestec i dataRetornPrevista
     private LocalDate dataPrestec;
     private LocalDate dataRetornPrevista;
-    private LocalDate dataRetornReal; // Nullable
-    
+
+    // Nullable: no té valor fins que l'exemplar es retorna.
+    private LocalDate dataRetornReal;
+
+    // TODO 6: @Column amb nullable = false
     private boolean actiu;
 
     public Prestec() {}
@@ -31,6 +50,10 @@ public class Prestec implements Serializable {
         this.dataRetornPrevista = dataRetornPrevista;
         this.actiu = true; // Per defecte, en crear-se està actiu
     }
+
+    // OPCIONAL: pots posar la regla de negoci del retorn a l'entitat, amb un mètode que validi
+    // (per exemple 'retornar(LocalDate dataReal)', que llanci IllegalStateException si el
+    // préstec ja no està actiu), com fa Enrollment.complete() a l'exemple ManyToMany.
 
     public Long getPrestecId() { return prestecId; }
     public void setPrestecId(Long prestecId) { this.prestecId = prestecId; }
@@ -47,10 +70,11 @@ public class Prestec implements Serializable {
     public boolean isActiu() { return actiu; }
     public void setActiu(boolean actiu) { this.actiu = actiu; }
 
+    // toString() sense 'exemplar' ni 'persona': amb LAZY són proxies i, amb la sessió tancada,
+    // persona.getNom() llançaria LazyInitializationException.
     @Override
     public String toString() {
-        String nomPersona = (persona != null) ? persona.getNom() : "Desc.";
-        String codiExemplar = (exemplar != null) ? exemplar.getCodiBarres() : "Desc.";
-        return "Prestec{id=" + prestecId + ", exemplar=" + codiExemplar + ", persona=" + nomPersona + ", data=" + dataPrestec + ", actiu=" + actiu + "}";
+        return "Prestec{id=" + prestecId + ", data=" + dataPrestec + ", retornPrevist=" + dataRetornPrevista
+                + ", retornReal=" + (dataRetornReal == null ? "-" : dataRetornReal) + ", actiu=" + actiu + "}";
     }
 }

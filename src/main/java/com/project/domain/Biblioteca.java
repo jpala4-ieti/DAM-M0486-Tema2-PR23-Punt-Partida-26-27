@@ -5,21 +5,29 @@ import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
 
-// TODO 1: @Entity
+/**
+ * BIBLIOTECA: una seu de la xarxa de biblioteques.
+ *
+ * Biblioteca 1:N Exemplar. Equivalent a Cart -> Item a l'exemple OneToMany.
+ */
+// TODO 1: @Entity i @Table (tria el nom de la taula, per exemple "biblioteques")
 public class Biblioteca implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    // TODO 2: @Id
+    // TODO 2: @Id i @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long bibliotecaId;
 
+    // TODO 3: @Column amb nullable = false
     private String nom;
+
     private String ciutat;
     private String adreca;
     private String telefon;
     private String email;
 
-    // TODO 3: @OneToMany cap a Exemplar
+    // TODO 4: Relació @OneToMany amb Exemplar, costat INVERS.
+    // - mappedBy = "biblioteca" (el nom de l'atribut d'Exemplar que té la @ManyToOne).
     private Set<Exemplar> exemplars = new HashSet<>();
 
     public Biblioteca() {}
@@ -47,6 +55,7 @@ public class Biblioteca implements Serializable {
     public Set<Exemplar> getExemplars() { return exemplars; }
     public void setExemplars(Set<Exemplar> exemplars) { this.exemplars = exemplars; }
 
+    // toString() sense la col·lecció 'exemplars' (LAZY i bidireccional).
     @Override
     public String toString() {
         return "Biblioteca{id=" + bibliotecaId + ", nom='" + nom + "', ciutat='" + ciutat + "'}";

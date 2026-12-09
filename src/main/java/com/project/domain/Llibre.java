@@ -5,27 +5,43 @@ import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
 
-// TODO 1: Afegir anotacions @Entity i @Table
+/**
+ * LLIBRE: l'obra intel·lectual (no la còpia física, que és Exemplar).
+ *
+ * - Llibre N:M Autor, amb @ManyToMany. Llibre és el costat PROPIETARI (té el @JoinTable).
+ *   Equivalent a Employee a l'exemple ManyToMany (Employee <-> Project).
+ * - Llibre 1:N Exemplar. Equivalent a Cart -> Item a l'exemple OneToMany.
+ */
+// TODO 1: @Entity i @Table (tria el nom de la taula, per exemple "llibres")
 public class Llibre implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    // TODO 2: @Id i @GeneratedValue
+    // TODO 2: @Id i @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long llibreId;
 
+    // TODO 3: @Column amb unique = true i nullable = false (no hi pot haver dos llibres amb el mateix ISBN)
     private String isbn;
+
+    // TODO 4: @Column amb nullable = false
     private String titol;
+
     private String editorial;
+
+    // Integer (i no int) perquè pot ser null.
     private Integer anyPublicacio;
 
-    // TODO 3: Relació ManyToMany amb Autor.
-    // PISTA: Aquesta entitat és la "propietària" de la relació. 
-    // Cal definir aquí el @JoinTable explícitament.
-    // PISTA EXTRA: Fes servir fetch = FetchType.LAZY per eficiència.
+    // TODO 5: Relació @ManyToMany amb Autor, costat PROPIETARI.
+    // - @JoinTable amb el nom de la taula pont, joinColumns (FK cap a aquest llibre)
+    //   i inverseJoinColumns (FK cap a l'autor).
+    // - cascade = {CascadeType.PERSIST, CascadeType.MERGE}. MAI REMOVE ni ALL en un @ManyToMany:
+    //   esborrar un llibre esborraria autors que comparteix amb altres llibres.
+    // - Les col·leccions ja són LAZY per defecte.
+    // - Set (i no List): la taula pont té clau primària composta i no admet parelles repetides.
     private Set<Autor> autors = new HashSet<>();
 
-    // TODO 4: Relació OneToMany amb Exemplar.
-    // PISTA: mappedBy = "llibre"
+    // TODO 6: Relació @OneToMany amb Exemplar, costat INVERS.
+    // - mappedBy = "llibre" (el nom de l'atribut d'Exemplar que té la @ManyToOne).
     private Set<Exemplar> exemplars = new HashSet<>();
 
     public Llibre() {}
@@ -35,6 +51,23 @@ public class Llibre implements Serializable {
         this.titol = titol;
         this.editorial = editorial;
         this.anyPublicacio = anyPublicacio;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // MÈTODES D'AJUDA DE LA RELACIÓ N:M
+    // Mantenen sincronitzats els DOS costats de la relació en memòria.
+    // Hibernate només desa el que hi ha al costat propietari (this.autors).
+    // ═══════════════════════════════════════════════════════════════════
+
+    // TODO 7: Afegir l'autor a this.autors i aquest llibre a autor.getLlibres().
+    // Com que 'autors' és un Set, afegir dues vegades el mateix autor no el duplica.
+    public void afegirAutor(Autor autor) {
+        // TODO
+    }
+
+    // TODO 8: Treure l'autor de this.autors i aquest llibre d'autor.getLlibres().
+    public void treureAutor(Autor autor) {
+        // TODO
     }
 
     public Long getLlibreId() { return llibreId; }
@@ -52,9 +85,10 @@ public class Llibre implements Serializable {
     public Set<Exemplar> getExemplars() { return exemplars; }
     public void setExemplars(Set<Exemplar> exemplars) { this.exemplars = exemplars; }
 
+    // toString() sense les col·leccions (autors/exemplars): són LAZY i la relació és
+    // bidireccional (LazyInitializationException o bucle infinit).
     @Override
     public String toString() {
-        // PISTA: No imprimim les llistes (autors/exemplars) per evitar bucles infinits
         return "Llibre{id=" + llibreId + ", isbn='" + isbn + "', titol='" + titol + "'}";
     }
 }

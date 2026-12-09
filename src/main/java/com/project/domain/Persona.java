@@ -5,20 +5,34 @@ import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
 
-// TODO 1: @Entity
+/**
+ * PERSONA: usuari de la xarxa de biblioteques.
+ *
+ * Persona N:M Exemplar, però la relació té DADES PRÒPIES (dates, si està activa) i es pot
+ * repetir (la mateixa persona pot tornar a agafar el mateix exemplar). Per això NO es mapeja
+ * amb @ManyToMany sinó amb l'entitat d'associació Prestec:
+ *   Persona 1 ── N Prestec N ── 1 Exemplar
+ * Equivalent a Employee <-> Course a través d'Enrollment a l'exemple ManyToMany.
+ */
+// TODO 1: @Entity i @Table (tria el nom de la taula, per exemple "persones")
 public class Persona implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    // TODO 2: @Id
+    // TODO 2: @Id i @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long personaId;
 
+    // TODO 3: @Column amb unique = true i nullable = false
     private String dni;
+
+    // TODO 4: @Column amb nullable = false
     private String nom;
+
     private String telefon;
     private String email;
 
-    // TODO 3: @OneToMany cap a Prestec
+    // TODO 5: Relació @OneToMany amb Prestec, costat INVERS.
+    // - mappedBy = "persona"
     private Set<Prestec> prestecs = new HashSet<>();
 
     public Persona() {}
@@ -43,6 +57,7 @@ public class Persona implements Serializable {
     public Set<Prestec> getPrestecs() { return prestecs; }
     public void setPrestecs(Set<Prestec> prestecs) { this.prestecs = prestecs; }
 
+    // toString() sense la col·lecció 'prestecs' (LAZY i bidireccional).
     @Override
     public String toString() {
         return "Persona{id=" + personaId + ", dni='" + dni + "', nom='" + nom + "'}";

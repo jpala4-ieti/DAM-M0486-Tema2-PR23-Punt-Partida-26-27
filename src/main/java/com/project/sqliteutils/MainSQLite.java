@@ -20,7 +20,9 @@ public class MainSQLite {
         // Verificació prèvia
         if (!Files.exists(dbPath)) {
             System.err.println("❌ Error: No s'ha trobat el fitxer de base de dades a: " + dbPath);
-            // Opcional: Podríem deixar que el driver la creï buida, però en aquest cas volem llegir dades.
+            System.err.println("   Executa primer com.project.Main perquè Hibernate creï les taules.");
+            // Sortim: si continuéssim, el driver de SQLite crearia un fitxer buit.
+            return;
         }
 
         System.out.println("📂 Intentant connectar a: " + dbPath);
